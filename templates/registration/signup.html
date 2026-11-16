@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block title %}Inscription · Taskspace{% endblock %}
+
+{% block content %}
+<section class="auth-card panel" aria-labelledby="signup-heading" lang="fr">
+  <p class="eyebrow">Nouveau membre</p>
+  <h1 id="signup-heading">Créer un compte</h1>
+  <p class="intro">Créez votre compte pour créer des listes et rejoindre celles de votre équipe.</p>
+
+  <form method="post" action="{% url 'accounts:signup' %}" novalidate>
+    {% csrf_token %}
+    {% if form.errors %}
+    <p class="form-alert" role="alert">Le compte n'a pas été créé : corrigez les champs signalés ci-dessous.</p>
+    {% endif %}
+    {% include "registration/_form_fields.html" %}
+    <button type="submit" class="button">Créer mon compte</button>
+  </form>
+
+  <p class="auth-switch">Déjà inscrit ? <a href="{% url 'accounts:login' %}">Se connecter</a></p>
+</section>
+{% endblock %}
