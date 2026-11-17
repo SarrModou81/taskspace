@@ -1,0 +1,21 @@
+{# Affiche les champs d'un formulaire avec libellé, aide et erreurs reliés au champ. #}
+{% if form.non_field_errors %}
+<div class="form-alert" role="alert">
+  {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+</div>
+{% endif %}
+
+{% for field in form %}
+<div class="form-field{% if field.errors %} has-error{% endif %}">
+  <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+  {{ field }}
+  {% if field.errors %}
+  <ul class="errorlist" id="{{ field.auto_id }}_error">
+    {% for error in field.errors %}<li>{{ error }}</li>{% endfor %}
+  </ul>
+  {% endif %}
+  {% if field.help_text %}
+  <div class="helptext" id="{{ field.auto_id }}_helptext">{{ field.help_text|safe }}</div>
+  {% endif %}
+</div>
+{% endfor %}

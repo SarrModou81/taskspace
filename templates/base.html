@@ -1,0 +1,55 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Task lists{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Primary navigation">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">✓</span> Taskspace</div>
+      <p class="sidebar-label">Workspace</p>
+      {% if user.is_authenticated %}
+      <nav class="side-nav" aria-label="Main">
+        {% url 'tasks:dashboard' as dashboard_url %}
+        <a href="{{ dashboard_url }}"{% if request.path == dashboard_url %} class="nav-current" aria-current="page"{% endif %}>Overview</a>
+        {# TODO (étape 3) : relier ces entrées aux sections de la vue d'ensemble. #}
+        <span>Task lists</span>
+        <span>Assigned to me</span>
+      </nav>
+      {% endif %}
+      <div class="sidebar-note">
+        <strong>Team space</strong>
+        <p>Task lists, assignments, and discussion will appear here.</p>
+      </div>
+    </aside>
+
+    <div class="main-column">
+      <header class="topbar">
+        <span class="workspace-name">Collaborative task management</span>
+        {% if user.is_authenticated %}
+        <div class="account" lang="fr">
+          <span class="account-name">Connecté : <strong>{{ user.get_username }}</strong></span>
+          <form method="post" action="{% url 'accounts:logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="button-link">Se déconnecter</button>
+          </form>
+        </div>
+        {% else %}
+        <nav class="account" aria-label="Compte" lang="fr">
+          <a href="{% url 'accounts:login' %}">Se connecter</a>
+          <a href="{% url 'accounts:signup' %}">Créer un compte</a>
+        </nav>
+        {% endif %}
+      </header>
+      <main id="main-content" class="content">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+</body>
+</html>

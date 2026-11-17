@@ -1,0 +1,19 @@
+# Secrets et données locales (cahier des charges, section 7)
+.env
+*.sqlite3
+db.sqlite3-journal
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Django
+staticfiles/
+media/
+
+# Éditeurs / OS
+.vscode/
+.idea/
+.DS_Store
