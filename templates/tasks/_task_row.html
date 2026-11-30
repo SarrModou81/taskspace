@@ -1,0 +1,13 @@
+{# Une ligne de tâche. Variables : task, show_list (bool). #}
+<div class="task-row{% if task.is_done %} is-done{% endif %}">
+  <span class="task-check{% if task.is_done %} checked{% endif %}" aria-hidden="true"></span>
+  <div class="task-main">
+    <a class="task-title" href="{% url 'tasks:task_detail' task.task_list_id task.pk %}">{{ task.title }}</a>
+    <p class="task-meta">
+      {% if show_list %}<span>{{ task.task_list.name }}</span> · {% endif %}
+      {% if task.assignee %}<span>Responsable : {{ task.assignee.get_username }}</span>{% else %}<span>Non attribuée</span>{% endif %}
+      · {% if task.due_at %}<span class="{% if task.is_overdue %}overdue{% endif %}">Échéance : <time datetime="{{ task.due_at|date:'c' }}">{{ task.due_at|date:"j M Y, H:i" }}</time>{% if task.is_overdue %} (en retard){% endif %}</span>{% else %}<span>Sans échéance</span>{% endif %}
+    </p>
+  </div>
+  <span class="status-pill status-{{ task.status }}">{{ task.get_status_display }}</span>
+</div>

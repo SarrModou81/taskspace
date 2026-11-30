@@ -1,43 +1,50 @@
 {% extends "base.html" %}
 
-{% block title %}Task · Taskspace{% endblock %}
+{% block title %}{{ task.title }} · Taskspace{% endblock %}
 
 {% block content %}
-<div class="breadcrumb">Overview <span aria-hidden="true">/</span> Task list <span aria-hidden="true">/</span> Task</div>
+<nav class="breadcrumb" aria-label="Fil d'Ariane">
+  <a href="{% url 'tasks:dashboard' %}">Vue d'ensemble</a> <span aria-hidden="true">/</span>
+  <a href="{% url 'tasks:list_detail' task_list.pk %}">{{ task_list.name }}</a> <span aria-hidden="true">/</span> {{ task.title }}
+</nav>
 <div class="page-heading">
   <div>
-    <p class="eyebrow">Task detail</p>
-    <h1>Task title</h1>
-    <p class="intro">Task description and expected outcome go here.</p>
+    <p class="eyebrow">Détail de la tâche</p>
+    <h1>{{ task.title }}</h1>
+    <p class="intro"><span class="status-pill status-{{ task.status }}">{{ task.get_status_display }}</span></p>
   </div>
-  <div class="action-placeholder">Edit task action</div>
+  <div class="action-placeholder">Modifier la tâche (étape 4)</div>
 </div>
 
 <div class="detail-grid">
   <div class="stack">
     <section class="panel" aria-labelledby="description-heading">
-      <p class="eyebrow">The work</p>
+      <p class="eyebrow">Le travail</p>
       <h2 id="description-heading">Description</h2>
-      <div class="placeholder-row">Full task description appears here.</div>
+      {% if task.description %}
+      <div class="prose">{{ task.description|linebreaks }}</div>
+      {% else %}
+      <p class="empty-state">Pas de description pour cette tâche.</p>
+      {% endif %}
     </section>
+
     <section class="panel" aria-labelledby="discussion-heading">
-      <p class="eyebrow">Cooperation</p>
+      <p class="eyebrow">Collaboration</p>
       <h2 id="discussion-heading">Discussion</h2>
-      {# TODO: render comments in time order, with author and timestamp; add a validated comment form. #}
-      <div class="placeholder-row">Comments and activity appear here.</div>
-      <div class="action-placeholder small">Comment form area</div>
+      <div class="placeholder-row">Les commentaires arrivent à l'étape 5.</div>
     </section>
   </div>
 
   <aside class="panel" aria-labelledby="details-heading">
-    <p class="eyebrow">At a glance</p>
-    <h2 id="details-heading">Details</h2>
-    {# TODO: show status, assignee, due date, list, and permitted edit controls. #}
+    <p class="eyebrow">En un coup d'œil</p>
+    <h2 id="details-heading">Détails</h2>
     <dl class="detail-list">
-      <div><dt>Status</dt><dd>Task status</dd></div>
-      <div><dt>Assignee</dt><dd>Member name or Unassigned</dd></div>
-      <div><dt>Due date</dt><dd>Date or No due date</dd></div>
-      <div><dt>Task list</dt><dd>Parent list name</dd></div>
+      <div><dt>Statut</dt><dd>{{ task.get_status_display }}</dd></div>
+      <div><dt>Responsable</dt><dd>{{ task.assignee.get_username|default:"Non attribuée" }}</dd></div>
+      <div><dt>Échéance</dt><dd>{% if task.due_at %}<time datetime="{{ task.due_at|date:'c' }}">{{ task.due_at|date:"j M Y, H:i" }}</time>{% if task.is_overdue %} <span class="overdue">(en retard)</span>{% endif %}{% else %}Sans échéance{% endif %}</dd></div>
+      <div><dt>Liste</dt><dd><a href="{% url 'tasks:list_detail' task_list.pk %}">{{ task_list.name }}</a></dd></div>
+      <div><dt>Créée par</dt><dd>{{ task.created_by.get_username }}, le {{ task.created_at|date:"j M Y" }}</dd></div>
+      {% if task.completed_at %}<div><dt>Terminée le</dt><dd>{{ task.completed_at|date:"j M Y, H:i" }}</dd></div>{% endif %}
     </dl>
   </aside>
 </div>

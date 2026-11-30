@@ -70,7 +70,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 /* Compte (barre du haut) */
 .account { display: flex; align-items: center; gap: 1rem; color: var(--muted); }
 .account form { margin: 0; }
-.button-link { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
+.button-link { white-space: nowrap; padding: 0; border: 0; background: none; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
 
 /* Formulaires et erreurs */
 .auth-card { max-width: 30rem; margin: 2rem auto; padding: 2rem; }
@@ -89,6 +89,87 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .button:hover { background: #066a5f; }
 .auth-switch { margin: 1.5rem 0 0; color: var(--muted); }
 
+/* --- Étapes 3 à 5 : composants ------------------------------------------- */
+.content:focus { outline: none; }
+.actions { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+.button.small { min-height: 2.25rem; padding: .35rem .9rem; font-size: .9rem; }
+.button.secondary { border: 1px solid #b9c9cf; background: var(--surface); color: var(--ink); text-decoration: none; }
+.button.secondary:hover { background: var(--canvas); }
+.button.danger { background: #b42318; }
+.button.danger:hover { background: #912018; }
+a.button { text-decoration: none; }
+.button-link.danger, a.button-link.danger { color: #b42318; }
+.badge { display: inline-block; margin-left: .35rem; padding: .1rem .5rem; border-radius: 3rem; background: var(--accent-soft); color: var(--accent); font-size: .72rem; font-weight: 800; vertical-align: middle; }
+
+/* Messages */
+.messages { margin-bottom: 1.5rem; }
+.message { margin: 0 0 .5rem; padding: .75rem 1rem; border-radius: .7rem; border: 1px solid #a6d8c8; background: var(--accent-soft); color: #065f55; font-weight: 600; }
+.message-error { border-color: #f1b8b2; background: #fef3f2; color: #912018; }
+
+/* Cartes de liste (vue d'ensemble) */
+.list-card { display: flex; flex-direction: column; gap: .35rem; min-height: 13rem; padding: 1.5rem; border: 1px solid var(--line); border-radius: 1rem; background: var(--surface); box-shadow: 0 8px 26px rgba(24, 62, 71, .035); color: var(--ink); text-decoration: none; transition: border-color .15s, box-shadow .15s; }
+.list-card:hover { border-color: var(--accent); box-shadow: 0 10px 30px rgba(8, 127, 114, .12); }
+.list-card-top { display: flex; justify-content: space-between; align-items: start; }
+.list-card p { margin: 0; color: var(--muted); }
+.list-card-meta { margin-top: auto; color: var(--muted); font-size: .88rem; }
+.placeholder-card .button { margin-top: 1rem; }
+progress { width: 100%; height: .55rem; border: 0; border-radius: 1rem; overflow: hidden; background: #e7eef0; accent-color: var(--accent); }
+progress::-webkit-progress-bar { background: #e7eef0; border-radius: 1rem; }
+progress::-webkit-progress-value { background: var(--accent); border-radius: 1rem; }
+progress::-moz-progress-bar { background: var(--accent); }
+.progress-block { display: grid; gap: .5rem; margin: -1rem 0 1.5rem; max-width: 32rem; }
+
+/* Lignes de tâche */
+.task-row { display: flex; align-items: center; gap: .9rem; padding: .9rem 0; border-top: 1px solid var(--line); }
+.task-row.is-done .task-title { color: var(--muted); text-decoration: line-through; }
+.task-toggle { margin: 0; }
+button.task-check { width: 1.4rem; height: 1.4rem; display: inline-grid; place-items: center; padding: 0; background: #fff; color: #fff; font-size: .8rem; font-weight: 900; cursor: pointer; }
+button.task-check:hover { border-color: var(--accent); }
+.task-check.checked { border-color: var(--accent); background: var(--accent); }
+.task-main { min-width: 0; flex: 1; }
+.task-title { font-weight: 700; color: var(--ink); text-decoration: none; }
+.task-title:hover { color: var(--accent); text-decoration: underline; }
+.task-meta { margin: .15rem 0 0; color: var(--muted); font-size: .85rem; }
+.overdue { color: #b42318; font-weight: 700; }
+.status-pill { white-space: nowrap; }
+.status-todo { background: #eef2f6; color: #475467; }
+.status-in_progress { background: #fff4e0; color: #9a5b00; }
+.status-done { background: var(--accent-soft); color: var(--accent); }
+.page-heading .status-pill { margin-left: 0; }
+.empty-state { margin: 0; padding: 1rem; border: 1px dashed #a6c9c9; border-radius: .7rem; color: #426f75; background: #f4fbf9; list-style: none; }
+.empty-state .button { margin-top: .75rem; }
+
+/* Membres */
+.member-list { margin: 1rem 0; padding: 0; list-style: none; }
+.member-list li { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: .7rem 0; border-top: 1px solid var(--line); }
+.member-list small { display: block; color: var(--muted); }
+.member-form { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.member-form h3 { margin-bottom: .75rem; }
+.danger-zone { margin: 1.5rem 0 0; padding-top: 1rem; border-top: 1px solid var(--line); }
+
+/* Commentaires */
+.comment-list { margin: 1rem 0; padding: 0; list-style: none; }
+.comment { padding: .9rem 0; border-top: 1px solid var(--line); }
+.comment-meta { display: flex; gap: .75rem; align-items: baseline; margin-bottom: .25rem; }
+.comment-meta time { color: var(--muted); font-size: .85rem; }
+.comment-body { overflow-wrap: anywhere; }
+.comment-form { margin-top: 1rem; }
+.prose p:last-child { margin-bottom: 0; }
+
+/* Formulaires de page */
+.form-card { max-width: 40rem; margin: 0 auto; padding: 2rem; }
+.form-card h1 { font-size: 2rem; }
+.confirm-card ul { padding-left: 1.2rem; }
+.confirm-card li { margin-bottom: .35rem; }
+.status-form { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.status-form label { display: block; margin-bottom: .35rem; font-weight: 700; }
+.inline-fields { display: flex; gap: .5rem; }
+.inline-fields select, .form-field select { padding: .55rem .6rem; border: 1px solid #b9c9cf; border-radius: .6rem; background: #fff; color: var(--ink); font: inherit; }
+.inline-fields select { flex: 1; min-width: 0; }
+
+/* Pagination */
+.pagination { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .9rem; }
+
 @media (max-width: 760px) {
   .app-shell { display: block; }
   .sidebar { gap: .75rem; padding: 1rem; }
@@ -100,4 +181,10 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   .content { padding: 1.5rem 1rem; }
   .page-heading, .section-heading { align-items: start; flex-direction: column; }
   .card-grid, .detail-grid { grid-template-columns: 1fr; }
+  .section-heading.compact { align-items: start; }
+  .account-name { display: none; }
+  .task-row { flex-wrap: wrap; }
+  .task-row .status-pill { margin-left: 2.1rem; }
+  .form-card, .auth-card { padding: 1.25rem; }
+  .actions .button { flex: 1; }
 }

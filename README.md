@@ -30,6 +30,19 @@ Application Django réalisée à partir de la base pédagogique fournie. Le cahi
 | 2.9 Migrations, admin, données de démonstration | `tasks/migrations/`, `tasks/admin.py`, `python manage.py seed_demo` |
 | 2.10 Tests des modèles et des suppressions | `tasks/test_models.py` |
 
+**Étape 3 (date limite : mercredi 2 décembre 2026) : vue d'ensemble et page d'une liste.** Cette étape est terminée.
+
+| Tâche | Où |
+| --- | --- |
+| 3.1 Fonction d'accès commune (404 pour un non-membre) | `tasks/access.py` |
+| 3.2 La tâche de l'URL appartient à la liste de l'URL | `get_task_for_member()` dans `tasks/access.py` |
+| 3.3 Vue d'ensemble : mes listes et mes tâches | `dashboard()` dans `tasks/views.py`, `templates/tasks/dashboard.html` |
+| 3.4 Page d'une liste : membres, tâches, avancement | `list_detail()`, `templates/tasks/list_detail.html` |
+| 3.5 Blocs provisoires remplacés | `templates/tasks/*.html` (interface en français) |
+| 3.6 États vides | `{% empty %}` dans les gabarits |
+| 3.7 Requêtes optimisées | `select_related`, `annotate(Count(...))` dans `tasks/views.py` |
+| 3.8 Tests d'accès | `tasks/test_views.py` (`AccessControlTests`) |
+
 ## Installation
 
 ```bash
@@ -55,9 +68,11 @@ Ouvrez ensuite http://127.0.0.1:8000/. Vous êtes redirigé vers la page de conn
 python manage.py test
 ```
 
-Les 47 tests vérifient les points suivants :
+Les 97 tests vérifient les points suivants :
 
-- **Accès :** un visiteur est redirigé vers la connexion depuis chacune des 3 pages ; les URL nommées sont correctes.
+- **Accès :**
+  - un visiteur est redirigé vers la connexion depuis toutes les pages ;
+  - un non-membre reçoit une 404 sur toutes les pages et actions d'une liste, même en devinant les identifiants ;
 - **Inscription :**
   - l'adresse e-mail est obligatoire et unique, sans tenir compte des majuscules ;
   - la protection CSRF est active ;
@@ -70,6 +85,9 @@ Les 47 tests vérifient les points suivants :
   - le responsable et l'auteur d'un commentaire doivent être membres de la liste ;
   - le titre, le nom de la liste et le texte d'un commentaire ne peuvent pas être vides ;
   - chaque suppression a le comportement prévu.
+- **Pages et actions :**
+  - vue d'ensemble, page d'une liste, avancement (y compris « 0 sur 0 ») et états vides ;
+  - nombre de requêtes constant, quel que soit le nombre de lignes.
 
 ## Choix techniques
 
@@ -78,15 +96,16 @@ Les 47 tests vérifient les points suivants :
 - **Déconnexion en POST** : un formulaire avec jeton CSRF dans la barre du haut. Aucune action qui change l'état ne passe par un lien GET.
 - **Fuseau horaire :** `Africa/Dakar` par défaut. On peut le changer avec `DJANGO_TIME_ZONE`.
 - **Suppressions :** le propriétaire d'une liste, le créateur d'une tâche et l'auteur d'un commentaire sont protégés (`PROTECT`) pour garder l'historique ; on désactive un compte plutôt que de le supprimer. Supprimer le responsable d'une tâche la rend non attribuée (`SET_NULL`). Supprimer une liste efface ses tâches, commentaires et adhésions (`CASCADE`).
-- **Règles vérifiées à deux niveaux :** en base de données (contraintes) et dans `clean()`, que les formulaires de l'étape 4 appelleront automatiquement.
-- **Vues de `tasks/` provisoires :** elles affichent les gabarits fournis. Les données réelles et le contrôle d'appartenance à une liste arrivent aux étapes 2 et 3.
+- **Règles vérifiées à deux niveaux :** en base de données (contraintes) et dans `clean()`, que les formulaires appellent automatiquement.
+- **Contrôle d'accès centralisé (`tasks/access.py`) :** un non-membre reçoit une 404, pour ne même pas révéler qu'une liste existe.
+- **Interface en français :** les gabarits fournis, qui étaient en anglais, ont été traduits en les remplaçant par les vraies pages. Les boutons d'action restent provisoires jusqu'à l'étape 4.
 
 ## Structure
 
 ```
 config/          réglages, URL racine
 accounts/        modèle User, inscription, URL de connexion / déconnexion
-tasks/           vues et URL de l'application (provisoires à l'étape 1)
+tasks/           modèles, accès (access.py), vues, URL, admin, tests
 templates/       base.html, tasks/*.html, registration/*.html
 static/css/      style.css (+ styles des formulaires et des erreurs)
 ```

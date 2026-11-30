@@ -1,42 +1,58 @@
 {% extends "base.html" %}
 
-{% block title %}Task list · Taskspace{% endblock %}
+{% block title %}{{ task_list.name }} · Taskspace{% endblock %}
 
 {% block content %}
-<div class="breadcrumb">Overview <span aria-hidden="true">/</span> Task list</div>
+<nav class="breadcrumb" aria-label="Fil d'Ariane">
+  <a href="{% url 'tasks:dashboard' %}">Vue d'ensemble</a> <span aria-hidden="true">/</span> {{ task_list.name }}
+</nav>
 <div class="page-heading">
   <div>
-    <p class="eyebrow">Shared task list</p>
-    <h1>Task list name</h1>
-    <p class="intro">Task list description and overall goal go here.</p>
+    <p class="eyebrow">Liste partagée{% if is_owner %} · vous êtes propriétaire{% endif %}</p>
+    <h1>{{ task_list.name }}</h1>
+    <p class="intro">{{ task_list.description|default:"Pas de description."|linebreaksbr }}</p>
   </div>
-  <div class="action-placeholder">Add task action</div>
+  <div class="action-placeholder">Ajouter une tâche (étape 4)</div>
+</div>
+
+<div class="progress-block">
+  <strong>Avancement : {{ done }} sur {{ total }} tâche{{ total|pluralize }} terminée{{ done|pluralize }}</strong>
+  <progress max="{{ total|default:1 }}" value="{{ done }}" aria-label="Avancement : {{ percent }} %"></progress>
 </div>
 
 <div class="detail-grid">
   <section class="panel" aria-labelledby="tasks-heading">
     <div class="section-heading compact">
       <div>
-        <p class="eyebrow">Work items</p>
-        <h2 id="tasks-heading">Tasks</h2>
+        <p class="eyebrow">Travail</p>
+        <h2 id="tasks-heading">Tâches</h2>
       </div>
-      <span class="section-hint">Filter or sort controls</span>
+      <span class="section-hint">Non terminées d'abord, par échéance</span>
     </div>
-    {# TODO: loop over tasks; show title, status, assignee, and due date. Link to task detail. #}
-    <div class="task-placeholder">
-      <span class="task-check" aria-hidden="true"></span>
-      <div><strong>Task item title</strong><p>Short description or latest activity</p></div>
-      <span class="status-pill">Status</span>
+    {% for task in tasks_page %}
+      {% include "tasks/_task_row.html" %}
+    {% empty %}
+    <div class="empty-state">
+      <p>Cette liste ne contient encore aucune tâche.</p>
     </div>
-    <div class="placeholder-row">More task items or an empty state appear here.</div>
+    {% endfor %}
   </section>
 
   <aside class="panel" aria-labelledby="members-heading">
-    <p class="eyebrow">Cooperation</p>
-    <h2 id="members-heading">Members</h2>
-    {# TODO: list owner and members, then show invite/remove actions only to authorized users. #}
-    <div class="placeholder-row">Owner and member names appear here.</div>
-    <div class="action-placeholder small">Invite member action</div>
+    <p class="eyebrow">Collaboration</p>
+    <h2 id="members-heading">Membres ({{ memberships|length }})</h2>
+    <ul class="member-list">
+      {% for membership in memberships %}
+      <li>
+        <span>
+          <strong>{{ membership.user.get_username }}</strong>
+          {% if membership.user_id == task_list.owner_id %}<span class="badge">Propriétaire</span>{% endif %}
+          <small>{{ membership.user.email }}</small>
+        </span>
+      </li>
+      {% endfor %}
+    </ul>
+    <div class="action-placeholder small">Gestion des membres (étape 5)</div>
   </aside>
 </div>
 {% endblock %}

@@ -27,9 +27,18 @@ class AccessTests(TestCase):
                 self.assertRedirects(response, f"{login_url}?next={url}")
 
     def test_connected_user_sees_pages(self):
+        from .models import Task, TaskList
+
         user = User.objects.create_user("ibou", "ibou@example.com", "Motdepasse-solide-2026")
+        task_list = TaskList.objects.create(name="Projet", owner=user)
+        task = Task.objects.create(task_list=task_list, title="Tâche", created_by=user)
         self.client.force_login(user)
-        for name, args in PROTECTED_URLS:
+        pages = [
+            ("tasks:dashboard", []),
+            ("tasks:list_detail", [task_list.pk]),
+            ("tasks:task_detail", [task_list.pk, task.pk]),
+        ]
+        for name, args in pages:
             with self.subTest(name=name):
                 response = self.client.get(reverse(name, args=args))
                 self.assertEqual(response.status_code, 200)

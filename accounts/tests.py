@@ -92,7 +92,10 @@ class LoginLogoutTests(TestCase):
         self.assertNotIn("_auth_user_id", self.client.session)
 
     def test_login_redirects_to_next(self):
-        target = reverse("tasks:list_detail", args=[1])
+        from tasks.models import TaskList
+
+        task_list = TaskList.objects.create(name="Projet", owner=self.user)
+        target = reverse("tasks:list_detail", args=[task_list.pk])
         response = self.client.post(
             reverse("accounts:login"),
             {"username": "fatou", "password": PASSWORD, "next": target},

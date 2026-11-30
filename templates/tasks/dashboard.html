@@ -1,48 +1,63 @@
 {% extends "base.html" %}
 
-{% block title %}Overview · Taskspace{% endblock %}
+{% block title %}Vue d'ensemble · Taskspace{% endblock %}
 
 {% block content %}
 <div class="page-heading">
   <div>
-    <p class="eyebrow">Workspace overview</p>
-    <h1>Keep the team moving</h1>
-    <p class="intro">Organize work into lists, assign owners, and follow progress together.</p>
+    <p class="eyebrow">Vue d'ensemble</p>
+    <h1>Bonjour {{ user.get_username }}</h1>
+    <p class="intro">Organisez le travail en listes, attribuez les tâches et suivez l'avancement ensemble.</p>
   </div>
-  <div class="action-placeholder">Create task list action</div>
+  <div class="action-placeholder">Créer une liste (étape 4)</div>
 </div>
 
 <section aria-labelledby="lists-heading">
   <div class="section-heading">
     <div>
-      <p class="eyebrow">Shared work</p>
-      <h2 id="lists-heading">Task lists</h2>
+      <p class="eyebrow">Travail partagé</p>
+      <h2 id="lists-heading">Mes listes</h2>
     </div>
-    <span class="section-hint">Lists available to this member</span>
+    <span class="section-hint">{{ task_lists|length }} liste{{ task_lists|length|pluralize }} dont vous êtes membre</span>
   </div>
-  {# TODO: loop over task_lists; render a linked card with title, description, members, and progress. #}
   <div class="card-grid">
-    <div class="placeholder-card">
-      <span class="placeholder-icon" aria-hidden="true">▦</span>
-      <h3>Task list cards</h3>
-      <p>Place each list's name, short description, member count, and completion progress here.</p>
-    </div>
+    {% for task_list in task_lists %}
+    <a class="list-card" href="{% url 'tasks:list_detail' task_list.pk %}">
+      <span class="list-card-top">
+        <span class="placeholder-icon" aria-hidden="true">▦</span>
+        {% if task_list.owner_id == user.pk %}<span class="badge">Propriétaire</span>{% endif %}
+      </span>
+      <h3>{{ task_list.name }}</h3>
+      <p>{{ task_list.description|default:"Pas de description."|truncatechars:120 }}</p>
+      <span class="list-card-meta">
+        {{ task_list.member_total }} membre{{ task_list.member_total|pluralize }}
+        · {{ task_list.done_total }} sur {{ task_list.task_total }} terminée{{ task_list.done_total|pluralize }}
+      </span>
+      <progress max="{{ task_list.task_total|default:1 }}" value="{{ task_list.done_total }}"
+                aria-label="Avancement : {{ task_list.done_total }} sur {{ task_list.task_total }}"></progress>
+    </a>
+    {% empty %}
     <div class="placeholder-card muted">
       <span class="placeholder-icon" aria-hidden="true">＋</span>
-      <h3>Empty state</h3>
-      <p>When no lists exist, invite the member to create the first one.</p>
+      <h3>Aucune liste pour l'instant</h3>
+      <p>Créez votre première liste, ou demandez à un collègue de vous ajouter à la sienne.</p>
     </div>
+    {% endfor %}
   </div>
 </section>
 
 <section class="panel" aria-labelledby="assigned-heading">
   <div class="section-heading compact">
     <div>
-      <p class="eyebrow">Personal queue</p>
-      <h2 id="assigned-heading">Assigned to me</h2>
+      <p class="eyebrow">Ma file de travail</p>
+      <h2 id="assigned-heading">Mes tâches</h2>
     </div>
+    <span class="section-hint">{{ assigned_count }} tâche{{ assigned_count|pluralize }} attribuée{{ assigned_count|pluralize }}</span>
   </div>
-  {# TODO: show only tasks assigned to the signed-in member, with status and due date. #}
-  <div class="placeholder-row">Assigned task items appear here.</div>
+  {% for task in assigned_page %}
+    {% include "tasks/_task_row.html" with show_list=True %}
+  {% empty %}
+  <p class="empty-state">Aucune tâche ne vous est attribuée. Les tâches dont vous êtes responsable apparaîtront ici.</p>
+  {% endfor %}
 </section>
 {% endblock %}

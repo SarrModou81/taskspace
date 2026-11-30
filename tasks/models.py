@@ -54,8 +54,11 @@ class TaskList(models.Model):
         return self.name
 
     def clean(self):
-        self.name = (self.name or "").strip()
-        if not self.name:
+        # Une valeur vide est déjà refusée par Django (« Ce champ est obligatoire ») ;
+        # on refuse en plus une valeur faite uniquement d'espaces.
+        raw = self.name or ""
+        self.name = raw.strip()
+        if raw and not self.name:
             raise ValidationError({"name": "Le nom de la liste est obligatoire."})
 
     def save(self, *args, **kwargs):
@@ -161,10 +164,15 @@ class Task(models.Model):
     def is_done(self):
         return self.status == self.Status.DONE
 
+    @property
+    def is_overdue(self):
+        return bool(self.due_at and not self.is_done and self.due_at < timezone.now())
+
     def clean(self):
-        self.title = (self.title or "").strip()
+        raw = self.title or ""
+        self.title = raw.strip()
         errors = {}
-        if not self.title:
+        if raw and not self.title:
             errors["title"] = "Le titre est obligatoire."
         # Le responsable doit être un membre actuel de la même liste (sections 2 et 6).
         if self.assignee_id and self.task_list_id:
@@ -213,9 +221,10 @@ class Comment(models.Model):
         return f"Commentaire de {self.author} sur « {self.task} »"
 
     def clean(self):
-        self.body = (self.body or "").strip()
+        raw = self.body or ""
+        self.body = raw.strip()
         errors = {}
-        if not self.body:
+        if raw and not self.body:
             errors["body"] = "Le commentaire ne peut pas être vide."
         # L'auteur doit être membre de la liste au moment de la publication (section 4).
         if self.author_id and self.task_id and self._state.adding:
