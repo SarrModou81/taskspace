@@ -19,6 +19,7 @@
         <a href="{{ dashboard_url }}"{% if request.path == dashboard_url %} class="nav-current" aria-current="page"{% endif %}>Vue d'ensemble</a>
         <a href="{{ dashboard_url }}#lists-heading">Mes listes</a>
         <a href="{{ dashboard_url }}#assigned-heading">Mes tâches</a>
+        <a href="{% url 'tasks:list_create' %}">Nouvelle liste</a>
       </nav>
       <div class="sidebar-note">
         <strong>Espace d'équipe</strong>

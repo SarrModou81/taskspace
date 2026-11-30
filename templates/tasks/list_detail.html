@@ -12,7 +12,12 @@
     <h1>{{ task_list.name }}</h1>
     <p class="intro">{{ task_list.description|default:"Pas de description."|linebreaksbr }}</p>
   </div>
-  <div class="action-placeholder">Ajouter une tâche (étape 4)</div>
+  <div class="actions">
+    <a class="button" href="{% url 'tasks:task_create' task_list.pk %}">Ajouter une tâche</a>
+    {% if is_owner %}
+    <a class="button secondary" href="{% url 'tasks:list_edit' task_list.pk %}">Modifier la liste</a>
+    {% endif %}
+  </div>
 </div>
 
 <div class="progress-block">
@@ -30,10 +35,11 @@
       <span class="section-hint">Non terminées d'abord, par échéance</span>
     </div>
     {% for task in tasks_page %}
-      {% include "tasks/_task_row.html" %}
+      {% include "tasks/_task_row.html" with next=request.get_full_path %}
     {% empty %}
     <div class="empty-state">
       <p>Cette liste ne contient encore aucune tâche.</p>
+      <a class="button small" href="{% url 'tasks:task_create' task_list.pk %}">Ajouter la première tâche</a>
     </div>
     {% endfor %}
   </section>

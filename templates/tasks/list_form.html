@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block title %}{% if task_list %}Modifier la liste{% else %}Nouvelle liste{% endif %} · Taskspace{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb" aria-label="Fil d'Ariane">
+  <a href="{% url 'tasks:dashboard' %}">Vue d'ensemble</a> <span aria-hidden="true">/</span>
+  {% if task_list %}<a href="{% url 'tasks:list_detail' task_list.pk %}">{{ task_list.name }}</a> <span aria-hidden="true">/</span> Modifier{% else %}Nouvelle liste{% endif %}
+</nav>
+<section class="form-card panel" aria-labelledby="form-heading">
+  <p class="eyebrow">{% if task_list %}Liste existante{% else %}Nouvelle liste{% endif %}</p>
+  <h1 id="form-heading">{% if task_list %}Modifier la liste{% else %}Créer une liste{% endif %}</h1>
+  {% if not task_list %}<p class="intro">Vous en serez le propriétaire et pourrez ensuite inviter des membres.</p>{% endif %}
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% if form.errors %}<p class="form-alert" role="alert">Corrigez les champs signalés ci-dessous.</p>{% endif %}
+    {% include "registration/_form_fields.html" %}
+    <div class="actions">
+      <button type="submit" class="button">{% if task_list %}Enregistrer{% else %}Créer la liste{% endif %}</button>
+      <a class="button secondary" href="{% if task_list %}{% url 'tasks:list_detail' task_list.pk %}{% else %}{% url 'tasks:dashboard' %}{% endif %}">Annuler</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

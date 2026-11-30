@@ -13,7 +13,9 @@
     <h1>{{ task.title }}</h1>
     <p class="intro"><span class="status-pill status-{{ task.status }}">{{ task.get_status_display }}</span></p>
   </div>
-  <div class="action-placeholder">Modifier la tâche (étape 4)</div>
+  <div class="actions">
+    <a class="button" href="{% url 'tasks:task_edit' task_list.pk task.pk %}">Modifier la tâche</a>
+  </div>
 </div>
 
 <div class="detail-grid">
@@ -46,6 +48,19 @@
       <div><dt>Créée par</dt><dd>{{ task.created_by.get_username }}, le {{ task.created_at|date:"j M Y" }}</dd></div>
       {% if task.completed_at %}<div><dt>Terminée le</dt><dd>{{ task.completed_at|date:"j M Y, H:i" }}</dd></div>{% endif %}
     </dl>
+
+    <form method="post" action="{% url 'tasks:task_status' task_list.pk task.pk %}" class="status-form">
+      {% csrf_token %}
+      <label for="id_status_quick">Changer le statut</label>
+      <div class="inline-fields">
+        <select name="status" id="id_status_quick">
+          {% for value, label in statuses %}
+          <option value="{{ value }}"{% if value == task.status %} selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+        <button type="submit" class="button small">Enregistrer</button>
+      </div>
+    </form>
   </aside>
 </div>
 {% endblock %}

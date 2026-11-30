@@ -1,6 +1,16 @@
-{# Une ligne de tâche. Variables : task, show_list (bool). #}
+{# Une ligne de tâche. Variables : task, task_list (facultatif), show_list (bool), next (URL de retour). #}
 <div class="task-row{% if task.is_done %} is-done{% endif %}">
-  <span class="task-check{% if task.is_done %} checked{% endif %}" aria-hidden="true"></span>
+  <form method="post" action="{% url 'tasks:task_status' task.task_list_id task.pk %}" class="task-toggle">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    {% if task.is_done %}
+    <input type="hidden" name="status" value="todo">
+    <button type="submit" class="task-check checked" aria-label="Rouvrir « {{ task.title }} »" title="Rouvrir">✓</button>
+    {% else %}
+    <input type="hidden" name="status" value="done">
+    <button type="submit" class="task-check" aria-label="Marquer « {{ task.title }} » comme terminée" title="Marquer comme terminée"></button>
+    {% endif %}
+  </form>
   <div class="task-main">
     <a class="task-title" href="{% url 'tasks:task_detail' task.task_list_id task.pk %}">{{ task.title }}</a>
     <p class="task-meta">

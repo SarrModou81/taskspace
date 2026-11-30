@@ -43,6 +43,18 @@ Application Django réalisée à partir de la base pédagogique fournie. Le cahi
 | 3.7 Requêtes optimisées | `select_related`, `annotate(Count(...))` dans `tasks/views.py` |
 | 3.8 Tests d'accès | `tasks/test_views.py` (`AccessControlTests`) |
 
+**Étape 4 (date limite : mercredi 9 décembre 2026) : formulaires, attribution, statuts.** Cette étape est terminée.
+
+| Tâche | Où |
+| --- | --- |
+| 4.1 et 4.2 Créer ou modifier une liste (propriétaire seulement) | `list_create()`, `list_edit()`, `TaskListForm` dans `tasks/forms.py` |
+| 4.3 Formulaire de tâche | `task_create()`, `task_edit()`, `TaskForm` |
+| 4.4 Responsable limité aux membres, refus côté serveur | `TaskForm.__init__()` (queryset) + `Task.clean()` |
+| 4.6 Marquer terminée ou rouvrir (POST) | `task_status()`, case à cocher dans `_task_row.html` |
+| 4.7 Échéances dans le fuseau du projet | `DateTimeLocalInput` dans `tasks/forms.py` |
+| 4.8 Formulaires Django, CSRF, contrôle d'accès dans chaque vue | `tasks/views.py` |
+| 4.9 Styles des formulaires et des erreurs | `static/css/style.css` |
+
 ## Installation
 
 ```bash
@@ -73,6 +85,7 @@ Les 97 tests vérifient les points suivants :
 - **Accès :**
   - un visiteur est redirigé vers la connexion depuis toutes les pages ;
   - un non-membre reçoit une 404 sur toutes les pages et actions d'une liste, même en devinant les identifiants ;
+  - un simple membre reçoit une 403 sur les actions réservées au propriétaire.
 - **Inscription :**
   - l'adresse e-mail est obligatoire et unique, sans tenir compte des majuscules ;
   - la protection CSRF est active ;
@@ -87,6 +100,8 @@ Les 97 tests vérifient les points suivants :
   - chaque suppression a le comportement prévu.
 - **Pages et actions :**
   - vue d'ensemble, page d'une liste, avancement (y compris « 0 sur 0 ») et états vides ;
+  - création et modification des listes et des tâches, et attribution refusée à une personne extérieure à la liste ;
+  - changement de statut ;
   - nombre de requêtes constant, quel que soit le nombre de lignes.
 
 ## Choix techniques
@@ -97,15 +112,16 @@ Les 97 tests vérifient les points suivants :
 - **Fuseau horaire :** `Africa/Dakar` par défaut. On peut le changer avec `DJANGO_TIME_ZONE`.
 - **Suppressions :** le propriétaire d'une liste, le créateur d'une tâche et l'auteur d'un commentaire sont protégés (`PROTECT`) pour garder l'historique ; on désactive un compte plutôt que de le supprimer. Supprimer le responsable d'une tâche la rend non attribuée (`SET_NULL`). Supprimer une liste efface ses tâches, commentaires et adhésions (`CASCADE`).
 - **Règles vérifiées à deux niveaux :** en base de données (contraintes) et dans `clean()`, que les formulaires appellent automatiquement.
-- **Contrôle d'accès centralisé (`tasks/access.py`) :** un non-membre reçoit une 404, pour ne même pas révéler qu'une liste existe.
-- **Interface en français :** les gabarits fournis, qui étaient en anglais, ont été traduits en les remplaçant par les vraies pages. Les boutons d'action restent provisoires jusqu'à l'étape 4.
+- **Contrôle d'accès centralisé (`tasks/access.py`) :** un non-membre reçoit une 404, pour ne même pas révéler qu'une liste existe. Un membre qui tente une action de propriétaire reçoit une 403.
+- **Changements d'état en POST uniquement :** chaque action passe par un formulaire avec jeton CSRF.
+- **Interface en français :** les gabarits fournis, qui étaient en anglais, ont été traduits en les remplaçant par les vraies pages.
 
 ## Structure
 
 ```
 config/          réglages, URL racine
 accounts/        modèle User, inscription, URL de connexion / déconnexion
-tasks/           modèles, accès (access.py), vues, URL, admin, tests
+tasks/           modèles, accès (access.py), formulaires, vues, URL, admin, tests
 templates/       base.html, tasks/*.html, registration/*.html
 static/css/      style.css (+ styles des formulaires et des erreurs)
 ```

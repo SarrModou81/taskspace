@@ -9,7 +9,7 @@
     <h1>Bonjour {{ user.get_username }}</h1>
     <p class="intro">Organisez le travail en listes, attribuez les tâches et suivez l'avancement ensemble.</p>
   </div>
-  <div class="action-placeholder">Créer une liste (étape 4)</div>
+  <a class="button" href="{% url 'tasks:list_create' %}">Créer une liste</a>
 </div>
 
 <section aria-labelledby="lists-heading">
@@ -41,6 +41,7 @@
       <span class="placeholder-icon" aria-hidden="true">＋</span>
       <h3>Aucune liste pour l'instant</h3>
       <p>Créez votre première liste, ou demandez à un collègue de vous ajouter à la sienne.</p>
+      <a class="button small" href="{% url 'tasks:list_create' %}">Créer ma première liste</a>
     </div>
     {% endfor %}
   </div>
@@ -55,7 +56,7 @@
     <span class="section-hint">{{ assigned_count }} tâche{{ assigned_count|pluralize }} attribuée{{ assigned_count|pluralize }}</span>
   </div>
   {% for task in assigned_page %}
-    {% include "tasks/_task_row.html" with show_list=True %}
+    {% include "tasks/_task_row.html" with show_list=True next=request.get_full_path %}
   {% empty %}
   <p class="empty-state">Aucune tâche ne vous est attribuée. Les tâches dont vous êtes responsable apparaîtront ici.</p>
   {% endfor %}

@@ -49,13 +49,23 @@ class AccessControlTests(ViewTestBase):
         return [
             ("GET", self.url("list_detail", lid)),
             ("GET", self.url("task_detail", lid, tid)),
+            ("GET", self.url("task_create", lid)),
+            ("GET", self.url("task_edit", lid, tid)),
+            ("POST", self.url("task_status", lid, tid)),
+        ]
+
+    def owner_urls(self):
+        lid = self.task_list.pk
+        return [
+            ("GET", self.url("list_edit", lid)),
+            ("POST", self.url("list_edit", lid)),
         ]
 
     def request(self, method, url, data=None):
         return self.client.post(url, data or {}) if method == "POST" else self.client.get(url)
 
     def test_visitor_is_redirected_to_login_everywhere(self):
-        for method, url in self.member_urls():
+        for method, url in self.member_urls() + self.owner_urls() + [("GET", self.url("list_create"))]:
             with self.subTest(url=url, method=method):
                 response = self.request(method, url)
                 self.assertEqual(response.status_code, 302)
@@ -63,7 +73,7 @@ class AccessControlTests(ViewTestBase):
 
     def test_non_member_gets_404_and_sees_nothing(self):
         self.login(self.outsider)
-        for method, url in self.member_urls():
+        for method, url in self.member_urls() + self.owner_urls():
             with self.subTest(url=url, method=method):
                 response = self.request(method, url, {"status": "done", "body": "x", "identifier": "fatou"})
                 self.assertEqual(response.status_code, 404)
@@ -73,6 +83,16 @@ class AccessControlTests(ViewTestBase):
         self.assertEqual(self.task.status, Task.Status.TODO)
         self.assertTrue(TaskList.objects.filter(pk=self.task_list.pk).exists())
         self.assertFalse(self.task_list.is_member(self.outsider))
+
+    def test_member_cannot_do_owner_actions(self):
+        self.login(self.member)
+        for method, url in self.owner_urls():
+            with self.subTest(url=url, method=method):
+                response = self.request(method, url, {"identifier": "fatou", "name": "Piratée"})
+                self.assertEqual(response.status_code, 403)
+        self.assertTrue(TaskList.objects.filter(pk=self.task_list.pk, name="Projet").exists())
+        self.assertFalse(self.task_list.is_member(self.outsider))
+        self.assertTrue(self.task_list.is_member(self.member))
 
     def test_task_must_belong_to_the_list_in_the_url(self):
         # awa est membre de « Projet » ; la tâche secrète est dans une autre liste.
@@ -144,11 +164,13 @@ class ListDetailTests(ViewTestBase):
         self.assertContains(response, "Avancement : 0 sur 0")
         self.assertContains(response, "aucune tâche")
 
-    def test_task_detail_shows_details(self):
+    def test_owner_controls_hidden_from_members(self):
         self.login(self.member)
-        response = self.client.get(self.url("task_detail", self.task_list.pk, self.task.pk))
-        for text in ["Écrire les vues", "À faire", "moussa", "Sans échéance", "Projet"]:
-            self.assertContains(response, text)
+        response = self.client.get(self.url("list_detail", self.task_list.pk))
+        self.assertNotContains(response, "Modifier la liste")
+        self.login(self.owner)
+        response = self.client.get(self.url("list_detail", self.task_list.pk))
+        self.assertContains(response, "Modifier la liste")
 
 
 
@@ -184,3 +206,145 @@ class QueryCountTests(ViewTestBase):
         after = [self.count_queries(u) for u in urls]
         self.assertEqual(before, after)
 
+
+# --- Étape 4 : listes, tâches, attribution, statuts --------------------------------------
+
+class ListFormTests(ViewTestBase):
+    def test_create_list_makes_user_owner_and_member(self):
+        self.login(self.outsider)
+        response = self.client.post(self.url("list_create"), {"name": "  Exposé  ", "description": ""})
+        task_list = TaskList.objects.get(name="Exposé")
+        self.assertRedirects(response, self.url("list_detail", task_list.pk))
+        self.assertEqual(task_list.owner, self.outsider)
+        self.assertTrue(task_list.is_member(self.outsider))
+        self.assertContains(self.client.get(self.url("dashboard")), "Exposé")
+
+    def test_list_name_is_required(self):
+        self.login(self.owner)
+        response = self.client.post(self.url("list_create"), {"name": "   "})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "errorlist")
+        self.assertFalse(TaskList.objects.filter(name="").exists())
+
+    def test_owner_can_rename(self):
+        self.login(self.owner)
+        response = self.client.post(self.url("list_edit", self.task_list.pk), {"name": "Projet final", "description": "x"})
+        self.assertRedirects(response, self.url("list_detail", self.task_list.pk))
+        self.task_list.refresh_from_db()
+        self.assertEqual(self.task_list.name, "Projet final")
+
+
+class TaskFormTests(ViewTestBase):
+    def post_task(self, **data):
+        payload = {"title": "Nouvelle", "description": "", "status": "todo", "assignee": "", "due_at": ""}
+        payload.update(data)
+        return self.client.post(self.url("task_create", self.task_list.pk), payload)
+
+    def test_member_can_create_task(self):
+        self.login(self.member)
+        response = self.post_task(title="Rédiger le README", assignee=self.owner.pk, due_at="2026-12-09T18:00")
+        self.assertRedirects(response, self.url("list_detail", self.task_list.pk))
+        task = Task.objects.get(title="Rédiger le README")
+        self.assertEqual(task.created_by, self.member)
+        self.assertEqual(task.assignee, self.owner)
+        self.assertEqual(task.status, Task.Status.TODO)
+        # L'échéance saisie est interprétée dans le fuseau du projet et stockée en UTC.
+        self.assertEqual(timezone.localtime(task.due_at).strftime("%Y-%m-%d %H:%M"), "2026-12-09 18:00")
+
+    def test_task_without_assignee_or_due_date(self):
+        self.login(self.member)
+        self.post_task()
+        task = Task.objects.get(title="Nouvelle")
+        self.assertIsNone(task.assignee)
+        self.assertIsNone(task.due_at)
+
+    def test_title_is_required(self):
+        self.login(self.member)
+        response = self.post_task(title="   ")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "errorlist")
+        self.assertFalse(Task.objects.filter(title="").exists())
+
+    def test_invalid_status_is_rejected(self):
+        self.login(self.member)
+        response = self.post_task(status="bloquée")
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(Task.objects.filter(title="Nouvelle").exists())
+
+    def test_server_rejects_assignee_outside_the_list(self):
+        self.login(self.owner)
+        response = self.post_task(assignee=self.outsider.pk)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("assignee", response.context["form"].errors)
+        self.assertFalse(Task.objects.filter(title="Nouvelle").exists())
+
+    def test_assignee_choices_are_list_members(self):
+        self.login(self.owner)
+        form = self.client.get(self.url("task_create", self.task_list.pk)).context["form"]
+        self.assertQuerySetEqual(form.fields["assignee"].queryset, [self.owner, self.member])
+
+    def test_assigned_task_appears_on_assignee_dashboard(self):
+        self.login(self.owner)
+        self.post_task(title="Pour moussa", assignee=self.member.pk)
+        self.login(self.member)
+        self.assertContains(self.client.get(self.url("dashboard")), "Pour moussa")
+
+    def test_member_can_edit_task(self):
+        self.login(self.member)
+        response = self.client.post(self.url("task_edit", self.task_list.pk, self.task.pk), {
+            "title": "Écrire toutes les vues", "description": "Avec les tests", "status": "in_progress",
+            "assignee": self.owner.pk, "due_at": "",
+        })
+        self.assertRedirects(response, self.url("task_detail", self.task_list.pk, self.task.pk))
+        self.task.refresh_from_db()
+        self.assertEqual(self.task.title, "Écrire toutes les vues")
+        self.assertEqual(self.task.status, Task.Status.IN_PROGRESS)
+        self.assertEqual(self.task.assignee, self.owner)
+
+    def test_edit_form_shows_due_date_in_local_time(self):
+        due = timezone.make_aware(timezone.datetime(2026, 12, 2, 23, 30))
+        self.task.due_at = due
+        self.task.save()
+        self.login(self.owner)
+        response = self.client.get(self.url("task_edit", self.task_list.pk, self.task.pk))
+        self.assertContains(response, 'value="2026-12-02T23:30"')
+
+
+class TaskStatusTests(ViewTestBase):
+    def set_status(self, status, **extra):
+        return self.client.post(self.url("task_status", self.task_list.pk, self.task.pk), {"status": status, **extra})
+
+    def test_mark_done_updates_completed_at_and_progress(self):
+        self.login(self.member)
+        response = self.set_status("done")
+        self.assertRedirects(response, self.url("task_detail", self.task_list.pk, self.task.pk))
+        self.task.refresh_from_db()
+        self.assertEqual(self.task.status, Task.Status.DONE)
+        self.assertIsNotNone(self.task.completed_at)
+        response = self.client.get(self.url("list_detail", self.task_list.pk))
+        self.assertContains(response, "Avancement : 1 sur 1")
+
+    def test_reopen_clears_completed_at(self):
+        self.login(self.member)
+        self.set_status("done")
+        self.set_status("todo")
+        self.task.refresh_from_db()
+        self.assertIsNone(self.task.completed_at)
+
+    def test_invalid_status_changes_nothing(self):
+        self.login(self.member)
+        self.set_status("supprimée")
+        self.task.refresh_from_db()
+        self.assertEqual(self.task.status, Task.Status.TODO)
+
+    def test_status_change_requires_post(self):
+        self.login(self.member)
+        response = self.client.get(self.url("task_status", self.task_list.pk, self.task.pk))
+        self.assertEqual(response.status_code, 405)
+
+    def test_redirects_to_safe_next_only(self):
+        self.login(self.member)
+        list_url = self.url("list_detail", self.task_list.pk)
+        self.assertRedirects(self.set_status("done", next=list_url), list_url)
+        response = self.set_status("todo", next="https://exemple-malveillant.com/")
+        self.assertRedirects(response, self.url("task_detail", self.task_list.pk, self.task.pk))
