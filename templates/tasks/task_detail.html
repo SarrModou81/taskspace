@@ -32,8 +32,27 @@
 
     <section class="panel" aria-labelledby="discussion-heading">
       <p class="eyebrow">Collaboration</p>
-      <h2 id="discussion-heading">Discussion</h2>
-      <div class="placeholder-row">Les commentaires arrivent à l'étape 5.</div>
+      <h2 id="discussion-heading">Discussion ({{ comments_count }})</h2>
+      <ol class="comment-list">
+        {% for comment in comments_page %}
+        <li class="comment">
+          <p class="comment-meta">
+            <strong>{{ comment.author.get_username }}</strong>
+            <time datetime="{{ comment.created_at|date:'c' }}">{{ comment.created_at|date:"j M Y, H:i" }}</time>
+          </p>
+          {# Le texte est échappé automatiquement par Django : le HTML saisi s'affiche tel quel. #}
+          <div class="comment-body">{{ comment.body|linebreaksbr }}</div>
+        </li>
+        {% empty %}
+        <li class="empty-state">Aucun commentaire pour l'instant. Lancez la discussion ci-dessous.</li>
+        {% endfor %}
+      </ol>
+
+      <form method="post" action="{% url 'tasks:comment_create' task_list.pk task.pk %}" class="comment-form" novalidate>
+        {% csrf_token %}
+        {% include "registration/_form_fields.html" with form=comment_form %}
+        <button type="submit" class="button">Publier</button>
+      </form>
     </section>
   </div>
 

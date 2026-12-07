@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block title %}Supprimer « {{ task_list.name }} » · Taskspace{% endblock %}
+
+{% block content %}
+<section class="form-card panel confirm-card" aria-labelledby="confirm-heading">
+  <p class="eyebrow">Action définitive</p>
+  <h1 id="confirm-heading">Supprimer la liste « {{ task_list.name }} » ?</h1>
+  <p>Cette action est définitive. Elle efface aussi :</p>
+  <ul>
+    <li>{{ task_count }} tâche{{ task_count|pluralize }} de cette liste ;</li>
+    <li>{{ comment_count }} commentaire{{ comment_count|pluralize }} sur ces tâches.</li>
+  </ul>
+  <p>Les autres listes et les comptes des membres ne sont pas touchés.</p>
+  <form method="post">
+    {% csrf_token %}
+    <div class="actions">
+      <button type="submit" class="button danger">Oui, supprimer la liste</button>
+      <a class="button secondary" href="{% url 'tasks:list_detail' task_list.pk %}">Annuler</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block title %}Retirer {{ member.get_username }} · Taskspace{% endblock %}
+
+{% block content %}
+<section class="form-card panel confirm-card" aria-labelledby="confirm-heading">
+  <p class="eyebrow">{{ task_list.name }}</p>
+  <h1 id="confirm-heading">Retirer {{ member.get_username }} de la liste ?</h1>
+  <p>Conséquences :</p>
+  <ul>
+    <li>{{ member.get_username }} perd immédiatement l'accès à la liste, à ses tâches et à ses commentaires.</li>
+    <li>Ses commentaires existants sont conservés.</li>
+    {% if assigned_tasks %}
+    <li>Tâches qui lui sont attribuées et qui deviendront non attribuées ({{ assigned_tasks|length }}) :
+      <ul>{% for task in assigned_tasks %}<li>{{ task.title }}</li>{% endfor %}</ul>
+    </li>
+    {% else %}
+    <li>Aucune tâche ne lui est attribuée dans cette liste.</li>
+    {% endif %}
+  </ul>
+  <form method="post">
+    {% csrf_token %}
+    <div class="actions">
+      <button type="submit" class="button danger">Retirer {{ member.get_username }}</button>
+      <a class="button secondary" href="{% url 'tasks:list_detail' task_list.pk %}">Annuler</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

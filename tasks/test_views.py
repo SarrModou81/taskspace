@@ -52,13 +52,18 @@ class AccessControlTests(ViewTestBase):
             ("GET", self.url("task_create", lid)),
             ("GET", self.url("task_edit", lid, tid)),
             ("POST", self.url("task_status", lid, tid)),
+            ("POST", self.url("comment_create", lid, tid)),
         ]
 
     def owner_urls(self):
         lid = self.task_list.pk
         return [
             ("GET", self.url("list_edit", lid)),
-            ("POST", self.url("list_edit", lid)),
+            ("GET", self.url("list_delete", lid)),
+            ("POST", self.url("list_delete", lid)),
+            ("POST", self.url("member_add", lid)),
+            ("GET", self.url("member_remove", lid, self.member.pk)),
+            ("POST", self.url("member_remove", lid, self.member.pk)),
         ]
 
     def request(self, method, url, data=None):
@@ -167,10 +172,12 @@ class ListDetailTests(ViewTestBase):
     def test_owner_controls_hidden_from_members(self):
         self.login(self.member)
         response = self.client.get(self.url("list_detail", self.task_list.pk))
-        self.assertNotContains(response, "Modifier la liste")
+        self.assertNotContains(response, "Ajouter un membre")
+        self.assertNotContains(response, "Supprimer la liste")
         self.login(self.owner)
         response = self.client.get(self.url("list_detail", self.task_list.pk))
-        self.assertContains(response, "Modifier la liste")
+        self.assertContains(response, "Ajouter un membre")
+        self.assertContains(response, "Supprimer la liste")
 
 
 
@@ -348,3 +355,121 @@ class TaskStatusTests(ViewTestBase):
         self.assertRedirects(self.set_status("done", next=list_url), list_url)
         response = self.set_status("todo", next="https://exemple-malveillant.com/")
         self.assertRedirects(response, self.url("task_detail", self.task_list.pk, self.task.pk))
+
+
+# --- Étape 5 : membres, commentaires, suppression -------------------------------------------
+
+class MemberManagementTests(ViewTestBase):
+    def add(self, identifier):
+        return self.client.post(self.url("member_add", self.task_list.pk), {"identifier": identifier})
+
+    def test_owner_adds_member_by_email(self):
+        self.login(self.owner)
+        response = self.add("FATOU@example.com")
+        self.assertRedirects(response, self.url("list_detail", self.task_list.pk))
+        self.assertTrue(self.task_list.is_member(self.outsider))
+        # Le nouveau membre voit la liste dans sa vue d'ensemble.
+        self.login(self.outsider)
+        self.assertContains(self.client.get(self.url("dashboard")), "Projet")
+
+    def test_owner_adds_member_by_username(self):
+        self.login(self.owner)
+        self.add("fatou")
+        self.assertTrue(self.task_list.is_member(self.outsider))
+
+    def test_cannot_add_twice(self):
+        self.login(self.owner)
+        response = self.add("moussa")
+        self.assertEqual(response.status_code, 400)
+        self.assertContains(response, "déjà membre", status_code=400)
+        self.assertEqual(Membership.objects.filter(task_list=self.task_list, user=self.member).count(), 1)
+
+    def test_unknown_user(self):
+        self.login(self.owner)
+        response = self.add("personne@example.com")
+        self.assertContains(response, "Aucun utilisateur ne correspond", status_code=400)
+
+    def test_remove_page_warns_about_consequences(self):
+        self.login(self.owner)
+        response = self.client.get(self.url("member_remove", self.task_list.pk, self.member.pk))
+        self.assertContains(response, "deviendront non attribuées")
+        self.assertContains(response, "Écrire les vues")
+        self.assertContains(response, "Ses commentaires existants sont conservés")
+        self.assertTrue(self.task_list.is_member(self.member))  # GET ne retire rien
+
+    def test_remove_unassigns_tasks_keeps_comments_and_revokes_access(self):
+        self.login(self.owner)
+        response = self.client.post(self.url("member_remove", self.task_list.pk, self.member.pk))
+        self.assertRedirects(response, self.url("list_detail", self.task_list.pk))
+        self.assertFalse(self.task_list.is_member(self.member))
+        self.task.refresh_from_db()
+        self.assertIsNone(self.task.assignee)
+        self.assertTrue(Comment.objects.filter(pk=self.comment.pk, author=self.member).exists())
+        # Accès perdu immédiatement.
+        self.login(self.member)
+        self.assertEqual(self.client.get(self.url("list_detail", self.task_list.pk)).status_code, 404)
+        self.assertEqual(self.client.get(self.url("task_detail", self.task_list.pk, self.task.pk)).status_code, 404)
+        self.assertNotContains(self.client.get(self.url("dashboard")), "Écrire les vues")
+
+    def test_owner_cannot_be_removed(self):
+        self.login(self.owner)
+        self.client.post(self.url("member_remove", self.task_list.pk, self.owner.pk))
+        self.assertTrue(self.task_list.is_member(self.owner))
+
+
+class CommentViewTests(ViewTestBase):
+    def post_comment(self, body):
+        return self.client.post(self.url("comment_create", self.task_list.pk, self.task.pk), {"body": body})
+
+    def test_member_posts_comment(self):
+        self.login(self.owner)
+        response = self.post_comment("Pense aux tests")
+        self.assertEqual(response.status_code, 302)
+        comment = Comment.objects.latest("id")
+        self.assertEqual((comment.author, comment.body), (self.owner, "Pense aux tests"))
+
+    def test_empty_comment_is_rejected(self):
+        self.login(self.owner)
+        response = self.post_comment("   ")
+        self.assertContains(response, "errorlist", status_code=400)
+        self.assertEqual(self.task.comments.count(), 1)
+
+    def test_comments_show_author_date_in_order(self):
+        Comment.objects.create(task=self.task, author=self.owner, body="Deuxième message")
+        self.login(self.member)
+        response = self.client.get(self.url("task_detail", self.task_list.pk, self.task.pk))
+        content = response.content.decode()
+        self.assertLess(content.index("Je m&#x27;en occupe"), content.index("Deuxième message"))
+        self.assertContains(response, "<time datetime=")
+
+    def test_html_is_escaped(self):
+        self.login(self.owner)
+        self.post_comment("<script>alert('x')</script>")
+        response = self.client.get(self.url("task_detail", self.task_list.pk, self.task.pk))
+        self.assertNotContains(response, "<script>alert")
+        self.assertContains(response, "&lt;script&gt;")
+
+    def test_task_detail_shows_current_state(self):
+        self.login(self.member)
+        response = self.client.get(self.url("task_detail", self.task_list.pk, self.task.pk))
+        for text in ["Écrire les vues", "À faire", "moussa", "Sans échéance", "Projet", "Publier"]:
+            self.assertContains(response, text)
+
+
+class ListDeletionTests(ViewTestBase):
+    def test_get_shows_confirmation_without_deleting(self):
+        self.login(self.owner)
+        response = self.client.get(self.url("list_delete", self.task_list.pk))
+        self.assertContains(response, "Supprimer la liste « Projet » ?")
+        self.assertContains(response, "1 tâche")
+        self.assertTrue(TaskList.objects.filter(pk=self.task_list.pk).exists())
+
+    def test_post_deletes_only_this_list(self):
+        self.login(self.owner)
+        response = self.client.post(self.url("list_delete", self.task_list.pk))
+        self.assertRedirects(response, self.url("dashboard"))
+        self.assertFalse(TaskList.objects.filter(pk=self.task_list.pk).exists())
+        self.assertFalse(Task.objects.filter(pk=self.task.pk).exists())
+        self.assertFalse(Comment.objects.filter(pk=self.comment.pk).exists())
+        self.assertTrue(Task.objects.filter(pk=self.other_task.pk).exists())
+        self.assertTrue(User.objects.filter(pk=self.member.pk).exists())

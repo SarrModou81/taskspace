@@ -55,10 +55,25 @@
           {% if membership.user_id == task_list.owner_id %}<span class="badge">Propriétaire</span>{% endif %}
           <small>{{ membership.user.email }}</small>
         </span>
+        {% if is_owner and membership.user_id != task_list.owner_id %}
+        <a class="button-link danger" href="{% url 'tasks:member_remove' task_list.pk membership.user_id %}"
+           aria-label="Retirer {{ membership.user.get_username }}">Retirer</a>
+        {% endif %}
       </li>
       {% endfor %}
     </ul>
-    <div class="action-placeholder small">Gestion des membres (étape 5)</div>
+
+    {% if is_owner %}
+    <form method="post" action="{% url 'tasks:member_add' task_list.pk %}" class="member-form" novalidate>
+      {% csrf_token %}
+      <h3>Ajouter un membre</h3>
+      {% include "registration/_form_fields.html" with form=member_form %}
+      <button type="submit" class="button small">Ajouter</button>
+    </form>
+    <p class="danger-zone"><a class="button-link danger" href="{% url 'tasks:list_delete' task_list.pk %}">Supprimer la liste…</a></p>
+    {% else %}
+    <p class="section-hint">Seul le propriétaire peut ajouter ou retirer des membres.</p>
+    {% endif %}
   </aside>
 </div>
 {% endblock %}

@@ -1,7 +1,8 @@
 from django import forms
 from django.contrib.auth import get_user_model
+from django.db.models import Q
 
-from .models import Task, TaskList
+from .models import Comment, Membership, Task, TaskList
 
 User = get_user_model()
 
@@ -69,3 +70,44 @@ class TaskForm(forms.ModelForm):
 
 class TaskStatusForm(forms.Form):
     status = forms.ChoiceField(choices=Task.Status.choices)
+
+
+class CommentForm(forms.ModelForm):
+    class Meta:
+        model = Comment
+        fields = ["body"]
+        labels = {"body": "Votre commentaire"}
+        widgets = {"body": forms.Textarea(attrs={"rows": 3})}
+
+    def clean_body(self):
+        body = self.cleaned_data["body"].strip()
+        if not body:
+            raise forms.ValidationError("Le commentaire ne peut pas être vide.")
+        return body
+
+
+class MemberAddForm(forms.Form):
+    identifier = forms.CharField(
+        label="Adresse e-mail ou nom d'utilisateur",
+        max_length=254,
+        widget=forms.TextInput(attrs={"autocomplete": "off"}),
+    )
+
+    def __init__(self, *args, task_list, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.task_list = task_list
+        self.user = None
+
+    def clean_identifier(self):
+        identifier = self.cleaned_data["identifier"].strip()
+        user = User.objects.filter(
+            Q(username__iexact=identifier) | Q(email__iexact=identifier), is_active=True
+        ).first()
+        if user is None:
+            raise forms.ValidationError(
+                "Aucun utilisateur ne correspond. La personne doit d'abord créer un compte."
+            )
+        if Membership.objects.filter(task_list=self.task_list, user=user).exists():
+            raise forms.ValidationError(f"{user.get_username()} est déjà membre de cette liste.")
+        self.user = user
+        return identifier

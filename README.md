@@ -55,6 +55,17 @@ Application Django réalisée à partir de la base pédagogique fournie. Le cahi
 | 4.8 Formulaires Django, CSRF, contrôle d'accès dans chaque vue | `tasks/views.py` |
 | 4.9 Styles des formulaires et des erreurs | `static/css/style.css` |
 
+**Étape 5 (date limite : mercredi 16 décembre 2026) : membres, commentaires, suppression.** Cette étape est terminée.
+
+| Tâche | Où |
+| --- | --- |
+| 5.1 et 5.2 Ajouter un membre par e-mail ou nom d'utilisateur, sans doublon | `member_add()`, `MemberAddForm` |
+| 5.3 et 5.4 Retirer un membre : avertissement, tâches désattribuées, commentaires conservés | `member_remove()`, `member_confirm_remove.html` |
+| 5.5 Page d'une tâche | `task_detail()`, `templates/tasks/task_detail.html` |
+| 5.6 et 5.7 Commentaires (auteur membre, ordre chronologique, HTML échappé) | `comment_create()`, `CommentForm`, `Comment.clean()` |
+| 5.8 Suppression d'une liste avec confirmation, en POST | `list_delete()`, `list_confirm_delete.html` |
+| 5.9 Droits du propriétaire vérifiés côté serveur | `get_list_for_owner()` (403 pour un simple membre) |
+
 ## Installation
 
 ```bash
@@ -101,7 +112,8 @@ Les 97 tests vérifient les points suivants :
 - **Pages et actions :**
   - vue d'ensemble, page d'une liste, avancement (y compris « 0 sur 0 ») et états vides ;
   - création et modification des listes et des tâches, et attribution refusée à une personne extérieure à la liste ;
-  - changement de statut ;
+  - changement de statut, ajout et retrait de membres, commentaires (y compris l'échappement du HTML) ;
+  - suppression d'une liste après confirmation ;
   - nombre de requêtes constant, quel que soit le nombre de lignes.
 
 ## Choix techniques
@@ -113,7 +125,7 @@ Les 97 tests vérifient les points suivants :
 - **Suppressions :** le propriétaire d'une liste, le créateur d'une tâche et l'auteur d'un commentaire sont protégés (`PROTECT`) pour garder l'historique ; on désactive un compte plutôt que de le supprimer. Supprimer le responsable d'une tâche la rend non attribuée (`SET_NULL`). Supprimer une liste efface ses tâches, commentaires et adhésions (`CASCADE`).
 - **Règles vérifiées à deux niveaux :** en base de données (contraintes) et dans `clean()`, que les formulaires appellent automatiquement.
 - **Contrôle d'accès centralisé (`tasks/access.py`) :** un non-membre reçoit une 404, pour ne même pas révéler qu'une liste existe. Un membre qui tente une action de propriétaire reçoit une 403.
-- **Changements d'état en POST uniquement :** chaque action passe par un formulaire avec jeton CSRF.
+- **Changements d'état en POST uniquement :** chaque action passe par un formulaire avec jeton CSRF. Les suppressions passent d'abord par une page de confirmation.
 - **Interface en français :** les gabarits fournis, qui étaient en anglais, ont été traduits en les remplaçant par les vraies pages.
 
 ## Structure
