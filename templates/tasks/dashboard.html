@@ -60,5 +60,6 @@
   {% empty %}
   <p class="empty-state">Aucune tâche ne vous est attribuée. Les tâches dont vous êtes responsable apparaîtront ici.</p>
   {% endfor %}
+  {% include "tasks/_pagination.html" with page=assigned_page anchor="assigned-heading" %}
 </section>
 {% endblock %}

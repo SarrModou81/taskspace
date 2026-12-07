@@ -47,6 +47,7 @@
         <li class="empty-state">Aucun commentaire pour l'instant. Lancez la discussion ci-dessous.</li>
         {% endfor %}
       </ol>
+      {% include "tasks/_pagination.html" with page=comments_page anchor="discussion-heading" %}
 
       <form method="post" action="{% url 'tasks:comment_create' task_list.pk task.pk %}" class="comment-form" novalidate>
         {% csrf_token %}

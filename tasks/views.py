@@ -7,6 +7,7 @@ Les changements d'état n'acceptent que POST (protection CSRF de Django).
 """
 
 from django.contrib import messages
+from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Case, Count, F, IntegerField, Q, Value, When
 from django.shortcuts import redirect, render
@@ -18,6 +19,13 @@ from .access import get_list_for_member, get_list_for_owner, get_task_for_member
 from .forms import CommentForm, MemberAddForm, TaskForm, TaskListForm, TaskStatusForm
 from .models import Membership, Task, TaskList
 
+TASKS_PER_PAGE = 20
+COMMENTS_PER_PAGE = 20
+ASSIGNED_PER_PAGE = 10
+
+
+def _page(request, queryset, per_page, param="page"):
+    return Paginator(queryset, per_page).get_page(request.GET.get(param))
 
 
 def _open_first(queryset):
@@ -47,11 +55,11 @@ def dashboard(request):
         Task.objects.filter(assignee=request.user, task_list_id__in=my_list_ids)
         .select_related("task_list", "assignee")
     )
-    assigned_tasks = list(assigned)
+    assigned_page = _page(request, assigned, ASSIGNED_PER_PAGE)
     return render(request, "tasks/dashboard.html", {
         "task_lists": task_lists,
-        "assigned_page": assigned_tasks,
-        "assigned_count": len(assigned_tasks),
+        "assigned_page": assigned_page,
+        "assigned_count": assigned_page.paginator.count,
     })
 
 
@@ -78,7 +86,7 @@ def _render_list_detail(request, task_list, member_form=None, status=200):
         member_form = MemberAddForm(task_list=task_list)
     return render(request, "tasks/list_detail.html", {
         "task_list": task_list,
-        "tasks_page": tasks,
+        "tasks_page": _page(request, tasks, TASKS_PER_PAGE),
         "memberships": memberships,
         "done": done,
         "total": total,
@@ -179,12 +187,12 @@ def task_create(request, list_id):
 
 
 def _render_task_detail(request, task, comment_form=None, status=200):
-    comments_page = list(task.comments.select_related("author"))
+    comments_page = _page(request, task.comments.select_related("author"), COMMENTS_PER_PAGE)
     return render(request, "tasks/task_detail.html", {
         "task": task,
         "task_list": task.task_list,
         "comments_page": comments_page,
-        "comments_count": len(comments_page),
+        "comments_count": comments_page.paginator.count,
         "comment_form": comment_form or CommentForm(),
         "statuses": Task.Status.choices,
     }, status=status)
@@ -233,4 +241,5 @@ def comment_create(request, list_id, task_id):
         return _render_task_detail(request, task, comment_form=form, status=400)
     form.save()
     url = reverse("tasks:task_detail", args=[list_id, task.pk])
-    return redirect(f"{url}#discussion-heading")
+    last_page = Paginator(task.comments.all(), COMMENTS_PER_PAGE).num_pages
+    return redirect(f"{url}?page={last_page}#discussion-heading")

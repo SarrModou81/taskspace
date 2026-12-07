@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Accès refusé · Taskspace{% endblock %}
+{% block content %}
+<section class="form-card panel" aria-labelledby="err-heading">
+  <p class="eyebrow">Erreur 403</p>
+  <h1 id="err-heading">Action réservée au propriétaire</h1>
+  <p>Seul le propriétaire de la liste peut faire cette action.</p>
+  <a class="button" href="{% url 'tasks:dashboard' %}">Retour à la vue d'ensemble</a>
+</section>
+{% endblock %}

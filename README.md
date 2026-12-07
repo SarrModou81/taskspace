@@ -66,6 +66,18 @@ Application Django réalisée à partir de la base pédagogique fournie. Le cahi
 | 5.8 Suppression d'une liste avec confirmation, en POST | `list_delete()`, `list_confirm_delete.html` |
 | 5.9 Droits du propriétaire vérifiés côté serveur | `get_list_for_owner()` (403 pour un simple membre) |
 
+**Étape 6 (date limite : mercredi 23 décembre 2026) : tests, sécurité, accessibilité.** Cette étape est terminée.
+
+| Tâche | Où |
+| --- | --- |
+| 6.1 Tests complets | `tasks/test_views.py` (50 tests) |
+| 6.2 CSRF et POST partout, aucune action destructrice en GET | `SecurityTests` |
+| 6.3 Pagination des tâches et des commentaires | `_page()` dans `tasks/views.py`, `_pagination.html` |
+| 6.4 Pas une requête par ligne | `QueryCountTests` |
+| 6.5 Clavier et écran étroit | lien d'évitement, focus visible, vrais boutons, règles `@media` dans `style.css` |
+| 6.6 Pas de secrets dans le dépôt | `.gitignore`, réglages HTTPS optionnels (`DJANGO_HTTPS`) |
+| 6.9 Plus aucun bloc provisoire | `test_no_placeholder_left_in_pages` |
+
 ## Installation
 
 ```bash
@@ -114,7 +126,7 @@ Les 97 tests vérifient les points suivants :
   - création et modification des listes et des tâches, et attribution refusée à une personne extérieure à la liste ;
   - changement de statut, ajout et retrait de membres, commentaires (y compris l'échappement du HTML) ;
   - suppression d'une liste après confirmation ;
-  - nombre de requêtes constant, quel que soit le nombre de lignes.
+  - pagination, nombre de requêtes constant, CSRF, refus des requêtes GET sur les actions.
 
 ## Choix techniques
 
@@ -134,6 +146,6 @@ Les 97 tests vérifient les points suivants :
 config/          réglages, URL racine
 accounts/        modèle User, inscription, URL de connexion / déconnexion
 tasks/           modèles, accès (access.py), formulaires, vues, URL, admin, tests
-templates/       base.html, tasks/*.html, registration/*.html
+templates/       base.html, 404.html, 403.html, tasks/*.html, registration/*.html
 static/css/      style.css (+ styles des formulaires et des erreurs)
 ```

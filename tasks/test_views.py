@@ -10,6 +10,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from .models import Comment, Membership, Task, TaskList
+from .views import COMMENTS_PER_PAGE, TASKS_PER_PAGE
 
 User = get_user_model()
 PASSWORD = "Motdepasse-solide-2026"
@@ -179,6 +180,14 @@ class ListDetailTests(ViewTestBase):
         self.assertContains(response, "Ajouter un membre")
         self.assertContains(response, "Supprimer la liste")
 
+    def test_tasks_are_paginated(self):
+        for i in range(TASKS_PER_PAGE + 5):
+            Task.objects.create(task_list=self.task_list, title=f"T{i}", created_by=self.owner)
+        self.login(self.owner)
+        response = self.client.get(self.url("list_detail", self.task_list.pk))
+        self.assertEqual(len(response.context["tasks_page"]), TASKS_PER_PAGE)
+        response = self.client.get(self.url("list_detail", self.task_list.pk) + "?page=2")
+        self.assertEqual(len(response.context["tasks_page"]), 6)
 
 
 class QueryCountTests(ViewTestBase):
@@ -449,6 +458,13 @@ class CommentViewTests(ViewTestBase):
         self.assertNotContains(response, "<script>alert")
         self.assertContains(response, "&lt;script&gt;")
 
+    def test_comments_are_paginated(self):
+        for i in range(COMMENTS_PER_PAGE + 3):
+            Comment.objects.create(task=self.task, author=self.owner, body=f"m{i}")
+        self.login(self.owner)
+        response = self.client.get(self.url("task_detail", self.task_list.pk, self.task.pk))
+        self.assertEqual(len(response.context["comments_page"]), COMMENTS_PER_PAGE)
+
     def test_task_detail_shows_current_state(self):
         self.login(self.member)
         response = self.client.get(self.url("task_detail", self.task_list.pk, self.task.pk))
@@ -473,3 +489,33 @@ class ListDeletionTests(ViewTestBase):
         self.assertFalse(Comment.objects.filter(pk=self.comment.pk).exists())
         self.assertTrue(Task.objects.filter(pk=self.other_task.pk).exists())
         self.assertTrue(User.objects.filter(pk=self.member.pk).exists())
+
+
+class SecurityTests(ViewTestBase):
+    def test_writes_require_csrf_token(self):
+        client = self.client_class(enforce_csrf_checks=True)
+        client.force_login(self.owner)
+        lid, tid = self.task_list.pk, self.task.pk
+        for url in [
+            self.url("list_create"), self.url("list_delete", lid), self.url("member_add", lid),
+            self.url("task_create", lid), self.url("task_status", lid, tid), self.url("comment_create", lid, tid),
+        ]:
+            with self.subTest(url=url):
+                self.assertEqual(client.post(url, {"name": "x", "status": "done", "body": "x"}).status_code, 403)
+        self.assertTrue(TaskList.objects.filter(pk=lid).exists())
+
+    def test_destructive_actions_refuse_get(self):
+        self.login(self.owner)
+        for url in [self.url("member_add", self.task_list.pk), self.url("comment_create", self.task_list.pk, self.task.pk)]:
+            with self.subTest(url=url):
+                self.assertEqual(self.client.get(url).status_code, 405)
+
+    def test_no_placeholder_left_in_pages(self):
+        self.login(self.owner)
+        for url in [self.url("dashboard"), self.url("list_detail", self.task_list.pk),
+                    self.url("task_detail", self.task_list.pk, self.task.pk)]:
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertNotContains(response, "placeholder-row")
+                self.assertNotContains(response, "action-placeholder")
+                self.assertNotContains(response, "TODO")
